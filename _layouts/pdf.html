@@ -17,11 +17,62 @@
             * {
                 font-family: "Lederman", sans-serif !important;
             }
+
+            /* Portada del PDF de un capítulo. Posición en % de la imagen para que siga al logo a
+               cualquier ancho de página; sin flexbox ni vw, que el WebKit de wkhtmltopdf no soporta */
+            .cover-page {
+                position: relative;
+            }
+
+            .cover-chapter {
+                position: absolute;
+                top: 60%;
+                left: 12%;
+                right: 12%;
+                text-align: center;
+                color: #fff;
+            }
+
+            .cover-chapter:before {
+                content: "";
+                display: block;
+                width: 96px;
+                height: 2px;
+                margin: 0 auto 26px;
+                background: rgba(255, 255, 255, 0.6);
+            }
+
+            /* 19 px en negrita: texto grande, el blanco sobre la portada (4,4:1) cumple 3:1 */
+            .cover-chapter-label {
+                display: block;
+                font-size: 19px;
+                font-weight: bold;
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+            }
+
+            .cover-chapter-title {
+                display: block;
+                margin-top: 10px;
+                font-size: 34px;
+                line-height: 1.25;
+            }
         </style>
     </head>
 
     <body id="sg">
+        {% if page.pdf_chapter %}
+        <!-- PDF de un capítulo: la portada del manual con el nombre del capítulo debajo -->
+        <div class="cover-page">
+            <img class="cover" src="{{ site.baseurl }}/assets/cover.png" />
+            <div class="cover-chapter">
+                <span class="cover-chapter-label">{% if site.language == "en" %}Chapter{% else %}Capítulo{% endif %}</span>
+                <span class="cover-chapter-title">{{ page.pdf_chapter | escape }}</span>
+            </div>
+        </div>
+        {% else %}
         <img class="cover" src="{{ site.baseurl }}/assets/cover.png" />
+        {% endif %}
         <div class="sg-pusher">
             <main class="sg-main">{{ content }}</main>
         </div>

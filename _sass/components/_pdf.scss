@@ -27,6 +27,18 @@
     padding-bottom: 16px;
 }
 
+// Colores del menú de descarga. $pdf-accent es el rojo del botón; $pdf-accent-strong, el mismo tono
+// oscurecido lo justo para 4,5:1 sobre blanco y sobre los fondos de hover
+$pdf-accent: #db4655;
+$pdf-accent-strong: #c83847;
+$pdf-hover-bg: #fdf0f1;
+$pdf-toggle-hover-bg: #fff5f6;
+$pdf-muted: #5f5f5f;
+$pdf-border: #e6e6ea;
+$pdf-divider: #eeeef2;
+$pdf-focus: #505992;
+$pdf-tooltip-bg: #2f3044;
+
 // Ícono del botón (todas las variantes). Una regla heredada lo dejaba en 10x8 px: se ubica en el
 // espacio reservado a la izquierda del texto, centrado respecto al contenedor (no al enlace en línea)
 #pdf-container {
@@ -46,6 +58,230 @@
     max-width: none;
     padding: 0;
     transform: translateY(-50%);
+}
+
+// Variante con menú: mismo botón, con flecha y estados
+// #pdf-container sube la especificidad sobre las reglas heredadas de #convertPDF (40x40, fondo blanco)
+#pdf-container.pdf--menu .pdf-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0 14px 0 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+#pdf-container.pdf--menu .pdf-toggle:hover,
+#pdf-container.pdf--menu .pdf-toggle[aria-expanded="true"] {
+    background: $pdf-toggle-hover-bg;
+}
+
+#pdf-container.pdf--menu .pdf-toggle:focus-visible {
+    outline: 2px solid $pdf-focus;
+    outline-offset: 4px;
+}
+
+.pdf--menu .translatePDF {
+    display: block;
+    margin: 9px 10px 9px 55px;
+    font-size: 17px;
+    line-height: 1.25;
+    // Texto normal (17 px, peso regular): necesita 4,5:1, también sobre el fondo de hover
+    color: $pdf-accent-strong;
+    white-space: nowrap;
+}
+
+.pdf-chevron {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-bottom: 3px;
+    border-right: 2px solid $pdf-accent-strong;
+    border-bottom: 2px solid $pdf-accent-strong;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease, margin 0.15s ease;
+}
+
+.pdf-toggle[aria-expanded="true"] .pdf-chevron {
+    margin-bottom: -3px;
+    transform: rotate(-135deg);
+}
+
+// Menú: mismo ancho y mismo borde izquierdo que el botón; 4 px de separación
+.pdf-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: -2px;
+    z-index: 20;
+    box-sizing: border-box;
+    width: calc(100% + 4px);
+    padding: 4px;
+    background: #fff;
+    border: 1px solid $pdf-border;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(30, 30, 50, 0.12), 0 2px 6px rgba(30, 30, 50, 0.08);
+}
+
+.pdf-options[hidden] {
+    display: none;
+}
+
+.pdf-options-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pdf-options-list li + li {
+    margin-top: 2px;
+}
+
+// Lista de capítulos (portada): se desplaza dentro del menú
+.pdf-options-list--scroll {
+    // Corta la última opción a la mitad para que se note que hay más
+    max-height: 290px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.pdf-options-list--scroll .pdf-option-label {
+    font-size: 14px;
+}
+
+@media only screen and (max-height: 640px) {
+    .pdf-options-list--scroll {
+        max-height: 50vh;
+    }
+}
+
+.pdf-options-heading {
+    margin: 4px -4px 2px;
+    padding: 10px 17px 4px;
+    border-top: 1px solid $pdf-divider;
+    font-size: 12px;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $pdf-muted;
+}
+
+// El texto de las opciones arranca en la misma columna que el ícono del botón (18 px del borde)
+.pdf-option {
+    display: block;
+    padding: 7px 13px;
+    border-radius: 3px;
+    line-height: 1.3;
+    color: $pdf-accent-strong;
+    text-decoration: none;
+}
+
+.pdf-option:hover,
+.pdf-option:focus,
+.pdf-option:focus-visible {
+    color: $pdf-accent-strong;
+    background: $pdf-hover-bg;
+    text-decoration: none;
+}
+
+.pdf-option:focus-visible {
+    outline: 2px solid $pdf-focus;
+    outline-offset: -2px;
+}
+
+.pdf-option-label {
+    display: block;
+    font-size: 15px;
+}
+
+.pdf-option-detail {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: $pdf-muted;
+}
+
+.pdf-truncate {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+// Tooltip con el nombre completo cuando no cabe. Sale a la derecha del menú, centrado en la opción;
+// si no hay espacio, debajo de ella
+.pdf-tooltip {
+    position: absolute;
+    left: calc(100% + 10px);
+    z-index: 21;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 280px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: $pdf-tooltip-bg;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    font-size: 13px;
+    line-height: 1.35;
+    color: #fff;
+    white-space: normal;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.pdf-tooltip[hidden] {
+    display: none;
+}
+
+.pdf-tooltip.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+// Flecha hacia la opción
+.pdf-tooltip::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+// Puente sobre la separación: el puntero puede pasar de la opción al tooltip sin que se cierre
+.pdf-tooltip::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -12px;
+    width: 12px;
+}
+
+.pdf-tooltip--below {
+    transform: translateY(-4px);
+}
+
+.pdf-tooltip--below::before {
+    top: -4px;
+    left: 16px;
+    transform: rotate(45deg);
+}
+
+.pdf-tooltip--below::after {
+    top: -8px;
+    left: 0;
+    width: 100%;
+    height: 8px;
 }
 
 @media only screen and (max-width: 700px) {
