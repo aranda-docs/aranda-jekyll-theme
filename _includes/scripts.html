@@ -90,14 +90,23 @@
         const translations = {
             es: {
                 download: "Descargar PDF",
+                chapter: "Este capítulo",
+                full: "Manual completo",
+                chapters: "Por capítulo",
                 alert: "Este artículo fue traducido usando IA.",
             },
             en: {
                 download: "Download PDF",
+                chapter: "This chapter",
+                full: "Full manual",
+                chapters: "By chapter",
                 alert: "This article was translated using AI.",
             },
             pt: {
                 download: "Baixar PDF",
+                chapter: "Este capítulo",
+                full: "Manual completo",
+                chapters: "Por capítulo",
                 alert: "Este artigo foi traduzido com recurso a IA.",
             },
         };
@@ -113,6 +122,165 @@
             if (pdfContainer) {
                 pdfContainer.style.display = "block";
             }
+        }
+
+        // Menú de descarga por capítulo: solo existe si el sitio publicó el índice de capítulos
+        const pdfToggle = document.querySelector("#pdf-container .pdf-toggle");
+        const pdfOptions = pdfToggle && document.getElementById(pdfToggle.getAttribute("aria-controls"));
+        if (pdfToggle && pdfOptions) {
+            const pdfContainerMenu = document.getElementById("pdf-container");
+            const pdfTip = pdfOptions.querySelector(".pdf-tooltip");
+            const pdfLinks = Array.prototype.slice.call(pdfOptions.querySelectorAll(".pdf-option"));
+            let pdfTipTimer = null;
+            let pdfTipFor = null;
+
+            const pdfTexts = translations[lang] || translations.es;
+            pdfOptions.querySelectorAll("[data-pdf-text]").forEach(function (element) {
+                element.textContent = pdfTexts[element.dataset.pdfText];
+            });
+
+            // Tooltip con el nombre completo, solo si el texto está cortado. El nombre completo ya está
+            // en el enlace, así que el tooltip es solo visual (aria-hidden)
+            const hidePdfTip = function () {
+                clearTimeout(pdfTipTimer);
+                pdfTipFor = null;
+                if (pdfTip) {
+                    pdfTip.classList.remove("is-visible");
+                    pdfTip.hidden = true;
+                }
+            };
+            const showPdfTip = function (option) {
+                const text = option.querySelector(".pdf-truncate");
+                if (!pdfTip || !text || text.scrollWidth <= text.clientWidth + 1) {
+                    hidePdfTip();
+                    return;
+                }
+                pdfTipFor = option;
+                pdfTip.textContent = text.textContent.trim();
+                pdfTip.classList.remove("is-visible", "pdf-tooltip--below");
+                pdfTip.style.left = "";
+                pdfTip.hidden = false;
+                const menuBox = pdfOptions.getBoundingClientRect();
+                const optionBox = option.getBoundingClientRect();
+                const originTop = menuBox.top + pdfOptions.clientTop;
+                const originLeft = menuBox.left + pdfOptions.clientLeft;
+                if (menuBox.right + 10 + pdfTip.offsetWidth > document.documentElement.clientWidth - 8) {
+                    pdfTip.classList.add("pdf-tooltip--below");
+                    pdfTip.style.left = optionBox.left - originLeft + "px";
+                    pdfTip.style.top = optionBox.bottom - originTop + 8 + "px";
+                } else {
+                    pdfTip.style.top = optionBox.top - originTop + optionBox.height / 2 - pdfTip.offsetHeight / 2 + "px";
+                }
+                requestAnimationFrame(function () {
+                    pdfTip.classList.add("is-visible");
+                });
+            };
+
+            const setPdfMenu = function (open) {
+                pdfToggle.setAttribute("aria-expanded", String(open));
+                pdfOptions.hidden = !open;
+                if (!open) {
+                    hidePdfTip();
+                }
+            };
+
+            pdfToggle.addEventListener("click", function () {
+                setPdfMenu(pdfOptions.hidden);
+            });
+            pdfOptions.addEventListener("click", function (event) {
+                if (event.target.closest("a")) {
+                    setPdfMenu(false);
+                    // Elegida con el teclado: el foco vuelve al botón en vez de perderse
+                    if (event.detail === 0) {
+                        pdfToggle.focus();
+                    }
+                }
+            });
+            // Un clic en el encabezado, los márgenes o el tooltip no se lleva el foco (cerraría el menú)
+            pdfOptions.addEventListener("mousedown", function (event) {
+                if (!event.target.closest("a")) {
+                    event.preventDefault();
+                }
+            });
+            pdfOptions.addEventListener("mouseover", function (event) {
+                if (pdfTip && pdfTip.contains(event.target)) {
+                    clearTimeout(pdfTipTimer);
+                    return;
+                }
+                const option = event.target.closest(".pdf-option");
+                // Los márgenes del menú y el encabezado no cierran el tooltip: es el camino hacia él
+                if (!option) {
+                    clearTimeout(pdfTipTimer);
+                    return;
+                }
+                if (option === pdfTipFor) {
+                    return;
+                }
+                hidePdfTip();
+                pdfTipTimer = setTimeout(function () {
+                    showPdfTip(option);
+                }, 300);
+            });
+            pdfOptions.addEventListener("mouseleave", hidePdfTip);
+            pdfOptions.addEventListener("focusin", function (event) {
+                const option = event.target.closest(".pdf-option");
+                if (option) {
+                    clearTimeout(pdfTipTimer);
+                    showPdfTip(option);
+                }
+            });
+            pdfOptions.querySelectorAll(".pdf-options-list--scroll").forEach(function (list) {
+                list.addEventListener("scroll", hidePdfTip);
+            });
+            document.addEventListener("click", function (event) {
+                if (!pdfOptions.hidden && !event.target.closest("#pdf-container")) {
+                    setPdfMenu(false);
+                }
+            });
+            // Escape cierra primero el tooltip y después el menú
+            document.addEventListener("keydown", function (event) {
+                if (event.key !== "Escape" || pdfOptions.hidden || event.defaultPrevented) {
+                    return;
+                }
+                if (pdfTip && !pdfTip.hidden) {
+                    hidePdfTip();
+                    return;
+                }
+                const focusInside = pdfContainerMenu.contains(document.activeElement);
+                setPdfMenu(false);
+                if (focusInside) {
+                    pdfToggle.focus();
+                }
+            });
+            // Flechas, Inicio y Fin recorren las opciones
+            pdfContainerMenu.addEventListener("keydown", function (event) {
+                const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+                if (keys.indexOf(event.key) === -1) {
+                    return;
+                }
+                const current = pdfLinks.indexOf(document.activeElement);
+                if (pdfOptions.hidden) {
+                    if (event.target !== pdfToggle || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
+                        return;
+                    }
+                    setPdfMenu(true);
+                }
+                event.preventDefault();
+                let next = 0;
+                if (event.key === "End" || (event.key === "ArrowUp" && current === -1)) {
+                    next = pdfLinks.length - 1;
+                } else if (event.key === "ArrowDown" && current !== -1) {
+                    next = Math.min(current + 1, pdfLinks.length - 1);
+                } else if (event.key === "ArrowUp") {
+                    next = Math.max(current - 1, 0);
+                }
+                pdfLinks[next].focus();
+            });
+            pdfContainerMenu.addEventListener("focusout", function (event) {
+                if (!pdfOptions.hidden && !event.currentTarget.contains(event.relatedTarget)) {
+                    setPdfMenu(false);
+                }
+            });
         }
 
         const translatedAlertText = translations[lang].alert;

@@ -1,0 +1,78 @@
+{% comment %}
+  Botón de descarga del PDF del manual.
+  Si el pipeline publicó _data/pdf_capitulos.yml (dos o más capítulos), el botón abre un menú:
+  - en una página de un capítulo: el PDF de ese capítulo y el del manual completo;
+  - en la portada o en una página fuera de los capítulos: el manual completo y la lista de capítulos.
+  Sin ese índice descarga el manual completo, igual que siempre.
+  Los nombres que no caben se cortan con «…» y se muestran completos en el tooltip (scripts.html).
+{% endcomment %}
+{% if site.name %}
+    {% assign pdf_full_href = site.baseurl | append: "/assets/" | append: site.name | append: ".pdf" %}
+{% else %}
+    {% assign pdf_site_folder = site.baseurl | remove_first: "/" %}
+    {% assign pdf_full_href = site.baseurl | append: "/assets/" | append: pdf_site_folder | append: ".pdf" %}
+{% endif %}
+{% assign pdf_capitulos = site.data.pdf_capitulos %}
+{% assign pdf_menu = false %}
+{% assign pdf_chapter = false %}
+{% if pdf_capitulos and pdf_capitulos.size > 1 %}
+    {% assign pdf_menu = true %}
+    {% for capitulo in pdf_capitulos %}
+        {% if capitulo.pages contains page.path %}
+            {% assign pdf_chapter = capitulo %}
+            {% break %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% if pdf_menu %}
+<div class="pdf pdf--menu" id="pdf-container">
+    <button type="button" id="convertPDF" class="pdf-toggle" aria-expanded="false" aria-controls="pdf-options">
+        <img src="{{ site.baseurl }}/assets/images/icon-pdf.svg" width="64" alt="" id="pdf-ic" />
+        <span id="translatePDF" class="translatePDF"></span>
+        <span class="pdf-chevron" aria-hidden="true"></span>
+    </button>
+    <div class="pdf-options" id="pdf-options" hidden>
+        {% if pdf_chapter %}
+        <ul class="pdf-options-list">
+            <li>
+                <a class="pdf-option" href="{{ site.baseurl }}/assets/capitulos/{{ pdf_chapter.id | uri_escape }}.pdf" download>
+                    <span class="pdf-option-label" data-pdf-text="chapter"></span>
+                    <span class="pdf-option-detail pdf-truncate">{{ pdf_chapter.title | escape }}</span>
+                </a>
+            </li>
+            <li>
+                <a class="pdf-option" href="{{ pdf_full_href }}" download>
+                    <span class="pdf-option-label" data-pdf-text="full"></span>
+                </a>
+            </li>
+        </ul>
+        {% else %}
+        <ul class="pdf-options-list">
+            <li>
+                <a class="pdf-option" href="{{ pdf_full_href }}" download>
+                    <span class="pdf-option-label" data-pdf-text="full"></span>
+                </a>
+            </li>
+        </ul>
+        <p class="pdf-options-heading" id="pdf-options-heading" data-pdf-text="chapters"></p>
+        <ul class="pdf-options-list pdf-options-list--scroll" aria-labelledby="pdf-options-heading">
+            {% for capitulo in pdf_capitulos %}
+            <li>
+                <a class="pdf-option" href="{{ site.baseurl }}/assets/capitulos/{{ capitulo.id | uri_escape }}.pdf" download>
+                    <span class="pdf-option-label pdf-truncate">{{ capitulo.title | escape }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="pdf-tooltip" aria-hidden="true" hidden></div>
+    </div>
+</div>
+{% else %}
+<div class="pdf" id="pdf-container">
+    <a id="convertPDF" class="mb-2 ml-5" href="{{ pdf_full_href }}" download>
+        <img src="{{ site.baseurl }}/assets/images/icon-pdf.svg" width="64" alt="Adobe PDF" id="pdf-ic" />
+        <h1 id="translatePDF" class="translatePDF"></h1>
+    </a>
+</div>
+{% endif %}
